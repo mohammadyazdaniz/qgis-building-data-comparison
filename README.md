@@ -1,7 +1,8 @@
 # Building Data Comparison QGIS plugin
 
-Requires QGIS 3.12 or newer. The processing algorithms use QGIS's bundled GDAL
-and NumPy for raster comparison.
+Requires QGIS 3.12 or newer, with the built-in Processing plugin enabled. The
+raster algorithm uses GDAL and NumPy bundled with QGIS; no extra Python
+packages are required.
 
 This Processing plugin includes reference-based comparison algorithms for
 building polygons and height rasters. The vector algorithm uses the
@@ -105,10 +106,10 @@ create a spatial index when exporting.
 
 ## Install in QGIS
 
-1. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**
-   and select the packaged `building_data_comparison.zip`. You can also copy
-   the `building_data_comparison` folder into your QGIS profile's
-   `python/plugins` directory.
+1. Install through **Plugins → Manage and Install Plugins** after the plugin is
+   published. For a local checkout, copy the plugin files into a folder named
+   `building_data_comparison` under your QGIS profile's `python/plugins`
+   directory, or install a release ZIP with **Install from ZIP**.
 2. Restart QGIS if needed and enable **Building Data Comparison** under
    **Plugins → Manage and Install Plugins → Installed**.
 3. Open **Plugins → Building Data Comparison → Compare building layers** to

@@ -2,12 +2,18 @@
 name=Building Data Comparison
 qgisMinimumVersion=3.12
 description=Compare building footprints and height rasters against chosen references, with extent filtering.
-version=0.6.2
+version=0.6.3
 author=3DBAG GBA Comparison contributors
-email=
-about=Reference-based vector and raster building-height comparison with temporary result layers, summary tables, and extent filtering.
+email=87166566+mohammadyazdaniz@users.noreply.github.com
+about=Compare building footprints and building-height rasters against a chosen reference.
+    It is designed for building-inventory quality assurance: vector layers are
+    matched by one-to-one footprint IoU with optional per-layer height fields,
+    while rasters are compared on a common grid.
+    Requires the QGIS Processing plugin to be enabled. Raster comparison uses
+    GDAL and NumPy bundled with QGIS. Raster inputs must be GDAL-readable and
+    heights must resolve to metres after scale and offset are applied.
 category=Vector
-icon=icon.svg
+icon=icon.png
 experimental=True
 deprecated=False
 tracker=https://github.com/mohammadyazdaniz/qgis-building-data-comparison/issues
@@ -15,3 +21,5 @@ repository=https://github.com/mohammadyazdaniz/qgis-building-data-comparison
 tags=building,comparison,raster,height,geo-processing
 homepage=https://github.com/mohammadyazdaniz/qgis-building-data-comparison#readme
 license=MIT
+hasProcessingProvider=True
+changelog=0.6.3 - Add a PNG repository icon, clarify Processing and raster dependencies, and prepare the package metadata for QGIS publishing.

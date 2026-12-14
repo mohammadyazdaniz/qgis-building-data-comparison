@@ -4,7 +4,7 @@ qgisMinimumVersion=3.12
 description=Compare building footprints and height rasters against chosen references, with extent filtering.
 version=0.6.4
 author=Mohammad Yazdani
-email=87166566+mohammadyazdaniz@users.noreply.github.com
+email=mohammadyazdani2001iz@gmail.com
 about=Compare building footprints and building-height rasters against a chosen reference.
     It is designed for building-inventory quality assurance: vector layers are
     matched by one-to-one footprint IoU with optional per-layer height fields,

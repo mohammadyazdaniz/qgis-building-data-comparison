@@ -2,6 +2,7 @@
 
 import csv
 import itertools
+import json
 import math
 
 from qgis.PyQt.QtCore import QCoreApplication, QVariant
@@ -18,6 +19,7 @@ from qgis.core import (
     QgsProcessingAlgorithm,
     QgsProcessingException,
     QgsProcessingParameterCrs,
+    QgsProcessingParameterDefinition,
     QgsProcessingParameterEnum,
     QgsProcessingParameterExtent,
     QgsProcessingParameterFeatureSink,
@@ -42,7 +44,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
     SELECTION_LAYER = "SELECTION_LAYER"
     ANALYSIS_CRS = "ANALYSIS_CRS"
     ID_FIELD = "ID_FIELD"
-    HEIGHT_FIELD = "HEIGHT_FIELD"
+    HEIGHT_FIELD_MAP = "HEIGHT_FIELD_MAP"
     MIN_IOU = "MIN_IOU"
     OUTPUT = "OUTPUT"
     SUMMARY = "SUMMARY"
@@ -70,8 +72,10 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             "Select at least two polygon layers. The algorithm compares every "
             "layer pair using one-to-one maximum-IoU matching, writes matched "
             "and unmatched source geometries to a GIS output, and writes pair "
-            "counts and height statistics to CSV. The height field must have "
-            "the same name and units in every layer. The analysis CRS must be "
+            "counts and height statistics to CSV. Height fields are detected "
+            "per layer from common names; use the plugin menu to select a "
+            "different field manually. Height values must be in metres. The "
+            "analysis CRS must be "
             "projected in metres; EPSG:28992 is the default for this project. "
             "For large layers, limit processing to an extent: use the current "
             "map canvas extent, enter a custom extent, or derive an extent from "
@@ -129,14 +133,16 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
                 optional=True,
             )
         )
-        self.addParameter(
-            QgsProcessingParameterString(
-                self.HEIGHT_FIELD,
-                self.tr("Shared height field (blank skips height metrics)"),
-                defaultValue="height_m",
-                optional=True,
-            )
+        height_map_parameter = QgsProcessingParameterString(
+            self.HEIGHT_FIELD_MAP,
+            self.tr("Per-layer height field mapping (internal)"),
+            optional=True,
         )
+        height_map_parameter.setFlags(
+            height_map_parameter.flags()
+            | QgsProcessingParameterDefinition.FlagHidden
+        )
+        self.addParameter(height_map_parameter)
         self.addParameter(
             QgsProcessingParameterNumber(
                 self.MIN_IOU,
@@ -179,6 +185,43 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             if value is not None and str(value).strip():
                 return str(value)
         return str(feature.id())
+
+    @staticmethod
+    def detect_height_field(layer):
+        """Return the best numeric height field match, or None."""
+        candidates = (
+            "height_m",
+            "building_height_m",
+            "heightmeter",
+            "heightmeters",
+            "building_height",
+            "height_mean",
+            "mean_height",
+            "hgt_m",
+            "hoogte_m",
+            "bouwhoogte_m",
+            "height",
+            "h_m",
+            "hgt",
+            "hoogte",
+            "bouwhoogte",
+        )
+
+        def normalized(name):
+            return "".join(char for char in name.casefold() if char.isalnum())
+
+        fields = layer.fields()
+        numeric_fields = [
+            (field.name(), normalized(field.name()))
+            for field in fields
+            if field.isNumeric()
+        ]
+        by_name = {name: field_name for field_name, name in numeric_fields}
+        for candidate in candidates:
+            match = by_name.get(normalized(candidate))
+            if match:
+                return match
+        return None
 
     @staticmethod
     def _selected_features_extent(layers, target_crs, transform_context, feedback):
@@ -444,7 +487,23 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             )
 
         id_field = self.parameterAsString(parameters, self.ID_FIELD, context).strip()
-        height_field = self.parameterAsString(parameters, self.HEIGHT_FIELD, context).strip()
+        raw_height_field_map = self.parameterAsString(
+            parameters, self.HEIGHT_FIELD_MAP, context
+        ).strip()
+        if raw_height_field_map:
+            try:
+                height_field_map = json.loads(raw_height_field_map)
+            except json.JSONDecodeError as exc:
+                raise QgsProcessingException(
+                    self.tr("The per-layer height field mapping is invalid: {}")
+                    .format(exc)
+                )
+            if not isinstance(height_field_map, dict):
+                raise QgsProcessingException(
+                    self.tr("The per-layer height field mapping must be an object.")
+                )
+        else:
+            height_field_map = {}
         min_iou = self.parameterAsDouble(parameters, self.MIN_IOU, context)
         area_mode = self.parameterAsEnum(parameters, self.AREA_MODE, context)
         area_extent = None
@@ -491,6 +550,33 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         for layer_number, layer in enumerate(layers):
             if feedback.isCanceled():
                 return {}
+            height_choice = height_field_map.get(layer.id(), "__AUTO__")
+            if height_choice == "__AUTO__" or height_choice is None:
+                height_field = self.detect_height_field(layer)
+                field_selection_mode = "auto-detected"
+            elif not str(height_choice).strip():
+                height_field = None
+                field_selection_mode = "disabled"
+            else:
+                height_field = str(height_choice).strip()
+                field_selection_mode = "manually selected"
+                if layer.fields().indexFromName(height_field) < 0:
+                    raise QgsProcessingException(
+                        self.tr("Layer '{}' does not contain selected height field '{}'.")
+                        .format(layer.name(), height_field)
+                    )
+            if height_field:
+                feedback.pushInfo(
+                    self.tr("{}: using height field '{}' ({}).")
+                    .format(layer.name(), height_field, field_selection_mode)
+                )
+            else:
+                feedback.pushInfo(
+                    self.tr(
+                        "{}: no height field was selected or detected; height "
+                        "statistics will be skipped for this layer."
+                    ).format(layer.name())
+                )
             feedback.pushInfo(self.tr("Reading layer '{}'.").format(layer.name()))
             records = self._read_layer(
                 layer,

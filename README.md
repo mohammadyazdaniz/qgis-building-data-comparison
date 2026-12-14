@@ -1,9 +1,8 @@
 # Building Data Comparison QGIS plugin
 
 This Processing plugin compares two or more building polygon layers. It uses
-the repository's shared `height_m` schema and footprint-overlap analysis as a
-starting point, but runs inside QGIS and accepts any polygon layers with a
-common optional height field.
+the repository's footprint-overlap and height analysis as a starting point,
+but runs inside QGIS and supports separate height fields for each layer.
 
 ## First algorithm
 
@@ -17,11 +16,19 @@ one-to-one greedy maximum intersection-over-union (IoU). It writes:
   counts, mean IoU, average symmetric-difference area, height bias, MAE, and
   RMSE.
 
-Input height and ID fields must have the same names in all layers. Defaults
-are `height_m` and `id`; leave either blank to skip height analysis or use
-QGIS feature IDs. Inputs are reprojected to a projected CRS in metres, with
-EPSG:28992 as the default. Building footprint geometries remain whole in the
-GIS output.
+Height fields are detected separately for each layer using common names such
+as `height_m`, `height`, `building_height`, `hgt_m`, and `hoogte`. For manual
+control, open **Plugins → Building Data Comparison → Compare building layers**.
+Its layer table shows a height-field drop-down for every polygon layer; detected
+fields are preselected, and any other field can be chosen from the list without
+typing. Choose **Skip height statistics** for a layer with no usable height
+field. The drop-down includes all layer fields, so users can select text fields
+whose values contain numbers too.
+
+The Processing Toolbox algorithm also auto-detects height fields per layer.
+Its ID field defaults to `id`; leave that field blank to use QGIS feature IDs.
+Inputs are reprojected to a projected CRS in metres, with EPSG:28992 as the
+default. Building footprint geometries remain whole in the GIS output.
 
 The matching is pairwise and one-to-one. It is a reusable first version for
 two or more datasets; it does not yet include the repository pipeline's more
@@ -63,10 +70,11 @@ create a spatial index when exporting.
    `python/plugins` directory.
 2. Restart QGIS if needed and enable **Building Data Comparison** under
    **Plugins → Manage and Install Plugins → Installed**.
-3. Open **Processing Toolbox → Building Data Comparison → Compare multiple
-   building layers**.
-4. Choose at least two polygon layers, processing area, output CRS, optional
-   fields, and output paths, then run the algorithm.
+3. Open **Plugins → Building Data Comparison → Compare building layers** to
+   select layers and review each layer's detected height field. Continue to
+   **Processing Toolbox → Building Data Comparison → Compare multiple building
+   layers** to choose the processing area, output CRS, and output paths, then
+   run the algorithm.
 
 The plugin uses PyQGIS only; it does not install the repository's GeoPandas,
 Shapely, or NumPy requirements into QGIS.

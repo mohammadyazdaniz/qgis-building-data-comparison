@@ -67,14 +67,44 @@ class BuildingDataComparisonPlugin:
             # layers directly so the per-layer height mapping stays aligned.
             layers_wrapper = algorithm_dialog.mainWidget().wrappers.get("LAYERS")
             layers_widget = getattr(layers_wrapper, "widget", None)
-            if layers_widget is None or not hasattr(layers_widget, "setSelectedItems"):
-                algorithm_dialog.close()
-                raise RuntimeError(
-                    self.tr("Could not preselect the input layers in the Processing dialog.")
+            layers_preselected = False
+            requested_layers = dialog.parameters["LAYERS"]
+            requested_layer_ids = [layer.id() for layer in requested_layers]
+            if layers_widget is not None:
+                for method_name in (
+                    "setSelectedItems",
+                    "setSelectedLayers",
+                    "setLayers",
+                    "setValue",
+                ):
+                    setter = getattr(layers_widget, method_name, None)
+                    if setter is None:
+                        continue
+                    try:
+                        setter(requested_layers)
+                        current_value = layers_wrapper.parameterValue()
+                        current_layer_ids = [
+                            value.id()
+                            if callable(getattr(value, "id", None))
+                            else str(value)
+                            for value in (current_value or [])
+                        ]
+                    except Exception:
+                        continue
+                    if current_layer_ids == requested_layer_ids:
+                        layers_preselected = True
+                        break
+
+            if not layers_preselected:
+                QMessageBox.information(
+                    self.iface.mainWindow(),
+                    self.tr("Select the input layers"),
+                    self.tr(
+                        "This QGIS version cannot prefill the Processing layer list. "
+                        "In the next dialog, select the same layers again. Your "
+                        "per-layer height field choices are saved."
+                    ),
                 )
-            layers_widget.setSelectedItems(
-                dialog.parameters["LAYERS"]
-            )
 
             canvas = self.iface.mapCanvas()
             previous_map_tool = canvas.mapTool()
@@ -95,7 +125,7 @@ class BuildingDataComparisonPlugin:
             QMessageBox.critical(
                 self.iface.mainWindow(),
                 self.tr("Could not open comparison tool"),
-                self.tr("{}\n\nMake sure the QGIS Processing plugin is enabled.")
+                self.tr("Could not open the Processing dialog: {}")
                 .format(exc),
             )
 

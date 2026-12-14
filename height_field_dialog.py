@@ -1,4 +1,4 @@
-"""Layer picker with per-layer height field selectors."""
+"""Reference and layer picker with per-layer height field selectors."""
 
 import json
 
@@ -21,7 +21,7 @@ from .algorithms.multilayer_compare import MultiLayerBuildingComparisonAlgorithm
 
 
 class HeightFieldMappingDialog(QDialog):
-    """Select comparison layers and a height field independently per layer."""
+    """Select a reference layer, comparison layers, and height fields."""
 
     AUTO_DETECT = "__AUTO__"
 
@@ -36,17 +36,26 @@ class HeightFieldMappingDialog(QDialog):
 
         layout = QVBoxLayout(self)
         intro = QLabel(
-            "Select two or more polygon layers. Height fields are detected "
-            "independently for each layer when possible. Use each Height field "
-            "drop-down to choose a different field, or skip height statistics "
-            "for that layer. Height values should be in metres."
+            "Choose the reference layer, then select the other polygon layers "
+            "to compare with it. The reference is included automatically. "
+            "Height fields are detected independently for each layer when "
+            "possible. Use each Height field drop-down to choose a different "
+            "field, or skip height statistics for that layer. Height values "
+            "should be in metres."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
+        reference_row = QHBoxLayout()
+        reference_row.addWidget(QLabel("Reference / ground-truth layer", self))
+        self.reference_combo = QComboBox(self)
+        self.reference_combo.setMinimumWidth(360)
+        reference_row.addWidget(self.reference_combo, 1)
+        layout.addLayout(reference_row)
+
         self.table = QTableWidget(0, 3, self)
         self.table.setHorizontalHeaderLabels(
-            ["Compare", "Input polygon layer", "Height field"]
+            ["Include", "Input polygon layer", "Height field"]
         )
         self.table.setColumnWidth(0, 70)
         self.table.setColumnWidth(1, 300)
@@ -89,6 +98,24 @@ class HeightFieldMappingDialog(QDialog):
         except Exception:
             selected_layer_ids = set()
 
+        for layer in project_layers:
+            self.reference_combo.addItem(layer.name(), layer.id())
+            self.reference_combo.setItemData(
+                self.reference_combo.count() - 1, layer.source(), 3
+            )
+        selected_reference_index = next(
+            (
+                index
+                for index, layer in enumerate(project_layers)
+                if layer.id() in selected_layer_ids
+            ),
+            0,
+        )
+        if project_layers:
+            self.reference_combo.setCurrentIndex(selected_reference_index)
+        else:
+            self.reference_combo.setEnabled(False)
+
         for row, layer in enumerate(project_layers):
             use_layer = QCheckBox(self.table)
             use_layer.setChecked(layer.id() in selected_layer_ids)
@@ -123,6 +150,25 @@ class HeightFieldMappingDialog(QDialog):
             self.continue_button.setEnabled(False)
 
     def _prepare_parameters(self):
+        reference_layer_id = self.reference_combo.currentData()
+        reference_row = next(
+            (
+                (layer, use_layer, height_combo)
+                for layer, use_layer, height_combo in self.layer_rows
+                if layer.id() == reference_layer_id
+            ),
+            None,
+        )
+        if reference_row is None:
+            QMessageBox.warning(
+                self,
+                "Choose a reference layer",
+                "Select a polygon reference layer from the drop-down.",
+            )
+            return
+        # The chosen reference is always part of the comparison, even if its
+        # checkbox was previously cleared.
+        reference_row[1].setChecked(True)
         selected_rows = [
             (layer, height_combo)
             for layer, use_layer, height_combo in self.layer_rows
@@ -144,6 +190,7 @@ class HeightFieldMappingDialog(QDialog):
             MultiLayerBuildingComparisonAlgorithm.LAYERS: [
                 layer for layer, _height_combo in selected_rows
             ],
+            MultiLayerBuildingComparisonAlgorithm.REFERENCE_LAYER: reference_row[0],
             MultiLayerBuildingComparisonAlgorithm.ID_FIELD: "id",
             MultiLayerBuildingComparisonAlgorithm.HEIGHT_FIELD_MAP: json.dumps(
                 height_map

@@ -6,8 +6,9 @@ but runs inside QGIS and supports separate height fields for each layer.
 
 ## First algorithm
 
-**Compare multiple building layers** matches every pair of input layers by
-one-to-one greedy maximum intersection-over-union (IoU). It writes:
+**Compare multiple building layers** compares each selected polygon layer to
+one chosen reference layer using one-to-one greedy maximum
+intersection-over-union (IoU) matching. It writes:
 
 - a polygon output layer with both geometries for each matched pair and the
   unmatched geometries, including source IDs, IoU, symmetric-difference area,
@@ -18,12 +19,16 @@ one-to-one greedy maximum intersection-over-union (IoU). It writes:
   counts, mean IoU, average symmetric-difference area, height bias, MAE, and
   RMSE.
 
-The algorithm compares every pair of input layers. It does not designate a
-ground-truth layer. In the summary, `source_a` and `source_b` follow the input
-layer order, and the height bias is `B − A`. Save the summary table output to
-a GeoPackage or another supported vector format if you want to keep it between
-QGIS sessions; the CSV output is also available as a file.
+The chosen reference is treated as ground truth for that run. Each summary row
+compares the reference (`source_a`) with one other input (`source_b`), and the
+height bias is calculated as `B − A`. When using the Processing Toolbox
+directly, choose a reference layer; leaving it blank uses the first input
+layer. Save the summary table output to a GeoPackage or another supported
+vector format if you want to keep it between QGIS sessions; the CSV output is
+also available as a file.
 
+Choose the reference layer above the input table. Its checkbox is enabled
+automatically, and the algorithm compares each other checked layer to it.
 Height fields are detected separately for each layer using common names such
 as `height_m`, `height`, `building_height`, `hgt_m`, and `hoogte`. For manual
 control, open **Plugins → Building Data Comparison → Compare building layers**.
@@ -79,7 +84,8 @@ create a spatial index when exporting.
 2. Restart QGIS if needed and enable **Building Data Comparison** under
    **Plugins → Manage and Install Plugins → Installed**.
 3. Open **Plugins → Building Data Comparison → Compare building layers** to
-   select layers and review each layer's detected height field. Continue to
+   choose a reference layer, select comparison layers, and review each layer's
+   detected height field. Continue to
    **Processing Toolbox → Building Data Comparison → Compare multiple building
    layers** to choose the processing area, output CRS, and output paths, then
    run the algorithm.

@@ -1,7 +1,6 @@
-"""Pairwise footprint and height comparison for multiple QGIS polygon layers."""
+"""Compare multiple QGIS polygon layers against one chosen reference."""
 
 import csv
-import itertools
 import json
 import math
 
@@ -36,13 +35,14 @@ from qgis.core import (
 
 
 class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
-    """Match features pairwise across 2+ polygon layers and summarize results."""
+    """Match each comparison layer to a selected reference layer."""
 
     LAYERS = "LAYERS"
     AREA_MODE = "AREA_MODE"
     AREA_EXTENT = "AREA_EXTENT"
     SELECTION_LAYER = "SELECTION_LAYER"
     ANALYSIS_CRS = "ANALYSIS_CRS"
+    REFERENCE_LAYER = "REFERENCE_LAYER"
     ID_FIELD = "ID_FIELD"
     HEIGHT_FIELD_MAP = "HEIGHT_FIELD_MAP"
     MIN_IOU = "MIN_IOU"
@@ -71,11 +71,13 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
     def shortHelpString(self):
         return self.tr(
             "Select at least two polygon layers. The algorithm compares every "
-            "layer pair using one-to-one maximum-IoU matching, writes matched "
-            "and unmatched source geometries to a GIS output, adds a pairwise "
+            "other layer against the selected reference layer using one-to-one "
+            "maximum-IoU matching (blank reference uses the first input layer), "
+            "writes matched and unmatched source geometries to a GIS output, "
+            "adds a reference-based "
             "summary table to QGIS, and writes the same summary to CSV. Height "
-            "fields are detected "
-            "per layer from common names; use the plugin menu to select a "
+            "fields are detected per layer from common names; use the plugin "
+            "menu to select a "
             "different field manually. Height values must be in metres. The "
             "analysis CRS must be "
             "projected in metres; EPSG:28992 is the default for this project. "
@@ -93,6 +95,14 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         )
         layers_parameter.setMinimumNumberInputs(2)
         self.addParameter(layers_parameter)
+        self.addParameter(
+            QgsProcessingParameterVectorLayer(
+                self.REFERENCE_LAYER,
+                self.tr("Reference / ground-truth polygon layer (optional)"),
+                types=[QgsProcessing.TypeVectorPolygon],
+                optional=True,
+            )
+        )
         self.addParameter(
             QgsProcessingParameterEnum(
                 self.AREA_MODE,
@@ -510,6 +520,31 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(self.tr("Select at least two input layers."))
         if len({layer.id() for layer in layers}) != len(layers):
             raise QgsProcessingException(self.tr("Each input layer must be selected only once."))
+        reference_layer = self.parameterAsVectorLayer(
+            parameters, self.REFERENCE_LAYER, context
+        )
+        if reference_layer is None:
+            reference_layer_index = 0
+        else:
+            reference_layer_index = next(
+                (
+                    index
+                    for index, layer in enumerate(layers)
+                    if layer.id() == reference_layer.id()
+                ),
+                -1,
+            )
+            if reference_layer_index < 0:
+                raise QgsProcessingException(
+                    self.tr(
+                        "The reference layer must also be included in the input layers."
+                    )
+                )
+        feedback.pushInfo(
+            self.tr("Using '{}' as the reference layer.").format(
+                layers[reference_layer_index].name()
+            )
+        )
 
         analysis_crs = self.parameterAsCrs(parameters, self.ANALYSIS_CRS, context)
         if not analysis_crs.isValid() or analysis_crs.isGeographic():
@@ -628,7 +663,11 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             records_by_layer.append((layer.name(), records))
             feedback.setProgress(min(20, int(20 * (layer_number + 1) / total_layers)))
 
-        pairs = list(itertools.combinations(range(len(records_by_layer)), 2))
+        pairs = [
+            (reference_layer_index, index)
+            for index in range(len(records_by_layer))
+            if index != reference_layer_index
+        ]
         summary_path = self.parameterAsFileOutput(parameters, self.SUMMARY, context)
         summary_table_fields = self._summary_table_fields()
         summary_table_sink, summary_table_id = self.parameterAsSink(

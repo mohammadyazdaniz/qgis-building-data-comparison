@@ -2,7 +2,7 @@ import os
 
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtCore import QCoreApplication
-from qgis.core import QgsApplication
+from qgis.core import Qgis, QgsApplication, QgsMessageLog
 from qgis.PyQt.QtWidgets import QMessageBox
 
 try:
@@ -103,7 +103,13 @@ class BuildingDataComparisonPlugin:
                             else str(value)
                             for value in (current_value or [])
                         ]
-                    except Exception:
+                    except Exception as exc:
+                        QgsMessageLog.logMessage(
+                            self.tr("Could not preselect layers using {}: {}")
+                            .format(method_name, exc),
+                            "Building Data Comparison",
+                            Qgis.Warning,
+                        )
                         continue
                     if current_layer_ids == requested_layer_ids:
                         layers_preselected = True
@@ -130,8 +136,13 @@ class BuildingDataComparisonPlugin:
             if canvas.mapTool() != previous_map_tool:
                 try:
                     canvas.mapTool().reset()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    QgsMessageLog.logMessage(
+                        self.tr("Could not reset the temporary map tool: {}")
+                        .format(exc),
+                        "Building Data Comparison",
+                        Qgis.Warning,
+                    )
                 canvas.setMapTool(previous_map_tool)
             algorithm_dialog.results()
             algorithm_dialog.close()
@@ -166,8 +177,13 @@ class BuildingDataComparisonPlugin:
             if canvas.mapTool() != previous_map_tool:
                 try:
                     canvas.mapTool().reset()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    QgsMessageLog.logMessage(
+                        self.tr("Could not reset the temporary map tool: {}")
+                        .format(exc),
+                        "Building Data Comparison",
+                        Qgis.Warning,
+                    )
                 canvas.setMapTool(previous_map_tool)
             algorithm_dialog.results()
             algorithm_dialog.close()

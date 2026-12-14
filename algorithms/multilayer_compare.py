@@ -47,6 +47,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
     HEIGHT_FIELD_MAP = "HEIGHT_FIELD_MAP"
     MIN_IOU = "MIN_IOU"
     OUTPUT = "OUTPUT"
+    SUMMARY_TABLE = "SUMMARY_TABLE"
     SUMMARY = "SUMMARY"
 
     def tr(self, text):
@@ -71,8 +72,9 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         return self.tr(
             "Select at least two polygon layers. The algorithm compares every "
             "layer pair using one-to-one maximum-IoU matching, writes matched "
-            "and unmatched source geometries to a GIS output, and writes pair "
-            "counts and height statistics to CSV. Height fields are detected "
+            "and unmatched source geometries to a GIS output, adds a pairwise "
+            "summary table to QGIS, and writes the same summary to CSV. Height "
+            "fields are detected "
             "per layer from common names; use the plugin menu to select a "
             "different field manually. Height values must be in metres. The "
             "analysis CRS must be "
@@ -158,6 +160,13 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
                 self.OUTPUT,
                 self.tr("Matched and unmatched feature geometries"),
                 type=QgsProcessing.TypeVectorPolygon,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterFeatureSink(
+                self.SUMMARY_TABLE,
+                self.tr("Pairwise summary table (temporary table added to QGIS)"),
+                type=QgsProcessing.TypeVector,
             )
         )
         self.addParameter(
@@ -460,6 +469,32 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         return fields
 
     @staticmethod
+    def _summary_table_fields():
+        fields = QgsFields()
+        for name in ("source_a", "source_b"):
+            fields.append(QgsField(name, QVariant.String))
+        for name in (
+            "features_a",
+            "features_b",
+            "matched_pairs",
+            "unmatched_a",
+            "unmatched_b",
+            "height_pairs",
+        ):
+            fields.append(QgsField(name, QVariant.Int))
+        for name in (
+            "mean_area_a_m2",
+            "mean_area_b_m2",
+            "mean_iou",
+            "mean_sym_diff_m2",
+            "height_bias_b_minus_a_m",
+            "height_mae_m",
+            "height_rmse_m",
+        ):
+            fields.append(QgsField(name, QVariant.Double))
+        return fields
+
+    @staticmethod
     def _add_output(sink, fields, geometry, values):
         output_geometry = geometry.convertToType(QgsWkbTypes.PolygonGeometry, True)
         if output_geometry.isNull() or output_geometry.isEmpty():
@@ -595,6 +630,19 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
 
         pairs = list(itertools.combinations(range(len(records_by_layer)), 2))
         summary_path = self.parameterAsFileOutput(parameters, self.SUMMARY, context)
+        summary_table_fields = self._summary_table_fields()
+        summary_table_sink, summary_table_id = self.parameterAsSink(
+            parameters,
+            self.SUMMARY_TABLE,
+            context,
+            summary_table_fields,
+            QgsWkbTypes.NoGeometry,
+            QgsCoordinateReferenceSystem(),
+        )
+        if summary_table_sink is None:
+            raise QgsProcessingException(
+                self.invalidSinkError(parameters, self.SUMMARY_TABLE)
+            )
         output_fields = self._output_fields()
         sink, output_id = self.parameterAsSink(
             parameters,
@@ -731,37 +779,46 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
                 )
             else:
                 height_bias = height_mae = height_rmse = None
-            summary_rows.append(
-                {
-                    "source_a": name_a,
-                    "source_b": name_b,
-                    "features_a": len(records_a),
-                    "features_b": len(records_b),
-                    "mean_area_a_m2": (
-                        sum(record["area"] for record in records_a) / len(records_a)
-                        if records_a
-                        else None
-                    ),
-                    "mean_area_b_m2": (
-                        sum(record["area"] for record in records_b) / len(records_b)
-                        if records_b
-                        else None
-                    ),
-                    "matched_pairs": len(matches),
-                    "unmatched_a": len(records_a) - len(used_a),
-                    "unmatched_b": len(records_b) - len(used_b),
-                    "mean_iou": sum(ious) / len(ious) if ious else None,
-                    "mean_sym_diff_m2": (
-                        sum(symmetric_differences) / len(symmetric_differences)
-                        if symmetric_differences
-                        else None
-                    ),
-                    "height_pairs": len(height_deltas),
-                    "height_bias_b_minus_a_m": height_bias,
-                    "height_mae_m": height_mae,
-                    "height_rmse_m": height_rmse,
-                }
+            summary_row = {
+                "source_a": name_a,
+                "source_b": name_b,
+                "features_a": len(records_a),
+                "features_b": len(records_b),
+                "mean_area_a_m2": (
+                    sum(record["area"] for record in records_a) / len(records_a)
+                    if records_a
+                    else None
+                ),
+                "mean_area_b_m2": (
+                    sum(record["area"] for record in records_b) / len(records_b)
+                    if records_b
+                    else None
+                ),
+                "matched_pairs": len(matches),
+                "unmatched_a": len(records_a) - len(used_a),
+                "unmatched_b": len(records_b) - len(used_b),
+                "mean_iou": sum(ious) / len(ious) if ious else None,
+                "mean_sym_diff_m2": (
+                    sum(symmetric_differences) / len(symmetric_differences)
+                    if symmetric_differences
+                    else None
+                ),
+                "height_pairs": len(height_deltas),
+                "height_bias_b_minus_a_m": height_bias,
+                "height_mae_m": height_mae,
+                "height_rmse_m": height_rmse,
+            }
+            summary_rows.append(summary_row)
+            summary_feature = QgsFeature(summary_table_fields)
+            summary_feature.setAttributes(
+                [summary_row[field.name()] for field in summary_table_fields]
             )
+            if not summary_table_sink.addFeature(
+                summary_feature, QgsFeatureSink.FastInsert
+            ):
+                raise QgsProcessingException(
+                    self.tr("Could not write a row to the pairwise summary table.")
+                )
             feedback.setProgress(20 + int(75 * (pair_number + 1) / len(pairs)))
 
         summary_fields = [
@@ -786,8 +843,16 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             writer.writeheader()
             writer.writerows(summary_rows)
 
+        summary_table_sink.finalize()
+
         feedback.pushInfo(
-            self.tr("Wrote {} pairwise summary row(s). Use the CSV for aggregate metrics.")
+            self.tr(
+                "Wrote {} pairwise summary row(s) to the QGIS table and CSV."
+            )
             .format(len(summary_rows))
         )
-        return {self.OUTPUT: output_id, self.SUMMARY: summary_path}
+        return {
+            self.OUTPUT: output_id,
+            self.SUMMARY_TABLE: summary_table_id,
+            self.SUMMARY: summary_path,
+        }

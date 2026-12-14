@@ -12,9 +12,17 @@ one-to-one greedy maximum intersection-over-union (IoU). It writes:
 - a polygon output layer with both geometries for each matched pair and the
   unmatched geometries, including source IDs, IoU, symmetric-difference area,
   and height difference;
+- a non-spatial pairwise summary table, returned as a temporary QGIS layer by
+  default and added to the project;
 - a CSV with feature counts, average footprint areas, matched/unmatched
   counts, mean IoU, average symmetric-difference area, height bias, MAE, and
   RMSE.
+
+The algorithm compares every pair of input layers. It does not designate a
+ground-truth layer. In the summary, `source_a` and `source_b` follow the input
+layer order, and the height bias is `B − A`. Save the summary table output to
+a GeoPackage or another supported vector format if you want to keep it between
+QGIS sessions; the CSV output is also available as a file.
 
 Height fields are detected separately for each layer using common names such
 as `height_m`, `height`, `building_height`, `hgt_m`, and `hoogte`. For manual

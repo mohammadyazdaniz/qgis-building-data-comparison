@@ -2,7 +2,7 @@
 name=Building Data Comparison
 qgisMinimumVersion=3.12
 description=Compare building footprints and height rasters against chosen references, with extent filtering.
-version=0.6.1
+version=0.6.2
 author=3DBAG GBA Comparison contributors
 email=
 about=Reference-based vector and raster building-height comparison with temporary result layers, summary tables, and extent filtering.

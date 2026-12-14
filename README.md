@@ -54,8 +54,9 @@ advanced split/merge grouping or density-stratified analysis.
 ## Compare raster height layers
 
 Use **Processing Toolbox → Building Data Comparison → Compare raster height
-layers** for height rasters such as WSF3D and GBA.Height. Choose a reference
-raster; each other input raster is compared against it. The coarsest input
+layers**, or open **Plugins → Building Data Comparison → Compare raster height
+layers…** to launch the tool from its own menu item. Choose a reference raster;
+each other input raster is compared against it. The coarsest input
 pixel dimension, measured in the metric analysis CRS, sets the square output
 grid. Finer continuous height rasters are area-averaged onto this grid, and
 metrics use only cells where both rasters have valid data.

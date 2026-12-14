@@ -21,6 +21,7 @@ class BuildingDataComparisonPlugin:
         self.iface = iface
         self.provider = None
         self.action = None
+        self.raster_action = None
 
     def initGui(self):
         self.provider = BuildingComparisonProvider()
@@ -34,6 +35,15 @@ class BuildingDataComparisonPlugin:
         self.action.triggered.connect(self._open_comparison)
         self.iface.addPluginToMenu("Building Data Comparison", self.action)
         self.iface.addToolBarIcon(self.action)
+
+        raster_icon_path = os.path.join(os.path.dirname(__file__), "raster_icon.svg")
+        self.raster_action = QAction(
+            QIcon(raster_icon_path),
+            self.tr("Compare raster height layers…"),
+            self.iface.mainWindow(),
+        )
+        self.raster_action.triggered.connect(self._open_raster_comparison)
+        self.iface.addPluginToMenu("Building Data Comparison", self.raster_action)
 
     def tr(self, text):
         return QCoreApplication.translate("BuildingDataComparisonPlugin", text)
@@ -129,7 +139,46 @@ class BuildingDataComparisonPlugin:
                 .format(exc),
             )
 
+    def _open_raster_comparison(self):
+        try:
+            try:
+                from qgis.processing import createAlgorithmDialog
+            except ImportError:
+                from processing.tools.general import createAlgorithmDialog
+
+            algorithm_dialog = createAlgorithmDialog(
+                "building_data_comparison:compare_raster_height_layers", {}
+            )
+            if algorithm_dialog is None:
+                raise RuntimeError(self.tr("The raster comparison algorithm is unavailable."))
+
+            canvas = self.iface.mapCanvas()
+            previous_map_tool = canvas.mapTool()
+            algorithm_dialog.show()
+            execute_dialog = getattr(algorithm_dialog, "exec", None)
+            if execute_dialog is None:
+                execute_dialog = algorithm_dialog.exec_
+            execute_dialog()
+            if canvas.mapTool() != previous_map_tool:
+                try:
+                    canvas.mapTool().reset()
+                except Exception:
+                    pass
+                canvas.setMapTool(previous_map_tool)
+            algorithm_dialog.results()
+            algorithm_dialog.close()
+        except Exception as exc:
+            QMessageBox.critical(
+                self.iface.mainWindow(),
+                self.tr("Could not open raster comparison tool"),
+                self.tr("Could not open the Processing dialog: {}")
+                .format(exc),
+            )
+
     def unload(self):
+        if self.raster_action is not None:
+            self.iface.removePluginMenu("Building Data Comparison", self.raster_action)
+            self.raster_action = None
         if self.action is not None:
             self.iface.removeToolBarIcon(self.action)
             self.iface.removePluginMenu("Building Data Comparison", self.action)

@@ -65,6 +65,13 @@ a vector run.
 *The matched-footprint color ramp represents IoU; darker blue indicates higher
 overlap. The comparison algorithms are visible in the Processing Toolbox.*
 
+The Brielle example matches and styles footprints from
+[© 3DBAG by tudelft3d and 3DGI](https://docs.3dbag.nl/en/copyright/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and
+[GlobalBuildingAtlas, Zhu et al. (2025)](https://doi.org/10.5194/essd-17-6647-2025)
+([dataset licence notice](https://github.com/zhu-xlab/GlobalBuildingAtlas#license-notice)).
+Basemap © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
 ![QGIS pairwise summary table showing feature counts, IoU, area differences, and height metrics](docs/images/pairwise-summary-table.png)
 
 *The temporary summary table can be opened in QGIS and saved to a file if it

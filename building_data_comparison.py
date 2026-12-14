@@ -23,9 +23,13 @@ class BuildingDataComparisonPlugin:
         self.action = None
         self.raster_action = None
 
+    def initProcessing(self):
+        if self.provider is None:
+            self.provider = BuildingComparisonProvider()
+            QgsApplication.processingRegistry().addProvider(self.provider)
+
     def initGui(self):
-        self.provider = BuildingComparisonProvider()
-        QgsApplication.processingRegistry().addProvider(self.provider)
+        self.initProcessing()
         icon_path = os.path.join(os.path.dirname(__file__), "icon.svg")
         self.action = QAction(
             QIcon(icon_path),

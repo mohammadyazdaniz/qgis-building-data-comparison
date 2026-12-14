@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Building footprint comparison">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173b55"/>
+      <stop offset="1" stop-color="#10273c"/>
+    </linearGradient>
+    <linearGradient id="buildingA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#58d6c1"/>
+      <stop offset="1" stop-color="#19a995"/>
+    </linearGradient>
+    <linearGradient id="buildingB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ad7ff"/>
+      <stop offset="1" stop-color="#55a9e8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="25" fill="url(#background)"/>
+  <path d="M24 99V57l22-12v54z" fill="url(#buildingA)"/>
+  <path d="M46 99V39l27-14v74z" fill="url(#buildingB)"/>
+  <path d="M73 99V54l29-15v60z" fill="#d9efff"/>
+  <path d="M73 54l29-15v12L73 66z" fill="#8fcaf1"/>
+  <g fill="#10344c" opacity=".8">
+    <path d="M30 62h5v7h-5zm10-6h5v7h-5zM30 76h5v7h-5zm10-6h5v7h-5zM30 90h5v6h-5zm10-6h5v7h-5z"/>
+    <path d="M53 43h6v7h-6zm12-6h6v7h-6zM53 57h6v7h-6zm12-6h6v7h-6zM53 71h6v7h-6zm12-6h6v7h-6zM53 85h6v7h-6zm12-6h6v7h-6z"/>
+    <path d="M80 61h6v7h-6zm12-6h6v7h-6zM80 75h6v7h-6zm12-6h6v7h-6zM80 89h6v7h-6zm12-6h6v7h-6z"/>
+  </g>
+  <path d="M17 45V23h22M89 23h22v22M111 83v22H89M39 105H17V83" fill="none" stroke="#ffc45b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 45V23h22M89 23h22v22M111 83v22H89M39 105H17V83" fill="none" stroke="#ffe0a2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+</svg>

@@ -882,7 +882,16 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             writer.writeheader()
             writer.writerows(summary_rows)
 
-        summary_table_sink.finalize()
+        # QGIS 3.12 has flushBuffer() but not finalize().
+        finalize_sink = getattr(summary_table_sink, "finalize", None)
+        if callable(finalize_sink):
+            finalize_sink()
+        else:
+            flush_sink = getattr(summary_table_sink, "flushBuffer", None)
+            if callable(flush_sink) and not flush_sink():
+                raise QgsProcessingException(
+                    self.tr("Could not flush the pairwise summary table to its output.")
+                )
 
         feedback.pushInfo(
             self.tr(

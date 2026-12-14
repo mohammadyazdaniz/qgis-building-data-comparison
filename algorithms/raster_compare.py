@@ -5,6 +5,7 @@ import os
 import tempfile
 
 from qgis.PyQt.QtCore import QCoreApplication, QVariant
+from qgis.PyQt.QtGui import QIcon
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
@@ -61,6 +62,12 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
 
     def groupId(self):
         return "building_data_comparison"
+
+    def icon(self):
+        icon_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), "raster_icon.svg"
+        )
+        return QIcon(icon_path)
 
     def shortHelpString(self):
         return self.tr(
@@ -579,7 +586,16 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
                 band.FlushCache()
             output_dataset.FlushCache()
             output_dataset = None
-            summary_sink.finalize()
+            # QGIS 3.12 has flushBuffer() but not finalize().
+            finalize_sink = getattr(summary_sink, "finalize", None)
+            if callable(finalize_sink):
+                finalize_sink()
+            else:
+                flush_sink = getattr(summary_sink, "flushBuffer", None)
+                if callable(flush_sink) and not flush_sink():
+                    raise QgsProcessingException(
+                        self.tr("Could not flush the raster summary table to its output.")
+                    )
             if not any(row["valid_cells"] for row in summary_rows):
                 raise QgsProcessingException(
                     self.tr(

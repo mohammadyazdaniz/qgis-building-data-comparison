@@ -1,5 +1,8 @@
 # Building Data Comparison QGIS plugin
 
+Requires QGIS 3.12 or newer. The processing algorithms use QGIS's bundled GDAL
+and NumPy for raster comparison.
+
 This Processing plugin includes reference-based comparison algorithms for
 building polygons and height rasters. The vector algorithm uses the
 repository's footprint-overlap analysis and supports separate height fields

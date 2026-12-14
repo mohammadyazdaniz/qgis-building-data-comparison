@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Raster height comparison">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173b55"/>
+      <stop offset="1" stop-color="#10273c"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="25" fill="url(#background)"/>
+  <g stroke="#10273c" stroke-width="3" stroke-linejoin="round">
+    <path d="M19 27h19v19H19z" fill="#51cdb7"/>
+    <path d="M40 27h19v19H40z" fill="#6fdbc7"/>
+    <path d="M61 27h19v19H61z" fill="#32ab9c"/>
+    <path d="M82 27h19v19H82z" fill="#247f83"/>
+    <path d="M19 48h19v19H19z" fill="#69d7c0"/>
+    <path d="M40 48h19v19H40z" fill="#3eb5a6"/>
+    <path d="M61 48h19v19H61z" fill="#77c6dd"/>
+    <path d="M82 48h19v19H82z" fill="#509fca"/>
+    <path d="M19 69h19v19H19z" fill="#309c99"/>
+    <path d="M40 69h19v19H40z" fill="#72c5d5"/>
+    <path d="M61 69h19v19H61z" fill="#5caee0"/>
+    <path d="M82 69h19v19H82z" fill="#398bd0"/>
+  </g>
+  <path d="M26 101h20m-7-7 7 7-7 7M102 101H82m7-7-7 7 7 7" fill="none" stroke="#ffc45b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="101" r="5" fill="#ffe0a2"/>
+</svg>

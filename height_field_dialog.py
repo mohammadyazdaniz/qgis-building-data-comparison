@@ -61,10 +61,14 @@ class HeightFieldMappingDialog(QDialog):
         self.table.setColumnWidth(1, 300)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setAlternatingRowColors(True)
-        self.table.setSelectionBehavior(
-            QAbstractItemView.SelectionBehavior.SelectRows
+        # Qt 5.11 (QGIS 3.12) exposes these enums on QAbstractItemView itself,
+        # while newer Qt versions also expose the scoped enum classes.
+        selection_behavior = getattr(
+            QAbstractItemView, "SelectionBehavior", QAbstractItemView
         )
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        edit_trigger = getattr(QAbstractItemView, "EditTrigger", QAbstractItemView)
+        self.table.setSelectionBehavior(selection_behavior.SelectRows)
+        self.table.setEditTriggers(edit_trigger.NoEditTriggers)
         layout.addWidget(self.table, 1)
 
         button_row = QHBoxLayout()

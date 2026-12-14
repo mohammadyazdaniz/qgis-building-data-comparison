@@ -55,12 +55,15 @@ advanced split/merge grouping or density-stratified analysis.
 ## Example vector results
 
 The map view shows the comparison output layer and the available Processing
-algorithms. The attribute table shows the pairwise summary for a vector run.
+algorithms. Matched footprints are styled by IoU (intersection area divided by
+union area): values closer to 1 mean stronger overlap, and darker blue shows a
+higher IoU in this example. The attribute table shows the pairwise summary for
+a vector run.
 
 ![QGIS map showing matched and unmatched building footprints and the Building Data Comparison algorithms in the Processing Toolbox](docs/images/vector-comparison-map.png)
 
-*Matched and unmatched footprints displayed on the map, with the comparison
-algorithms visible in the Processing Toolbox.*
+*The matched-footprint color ramp represents IoU; darker blue indicates higher
+overlap. The comparison algorithms are visible in the Processing Toolbox.*
 
 ![QGIS pairwise summary table showing feature counts, IoU, area differences, and height metrics](docs/images/pairwise-summary-table.png)
 

@@ -2,7 +2,7 @@
 name=Building Data Comparison
 qgisMinimumVersion=3.28
 description=Compare building footprints and heights with per-layer height detection and extent filtering.
-version=0.3.0
+version=0.3.1
 author=3DBAG GBA Comparison contributors
 email=
 about=Pairwise footprint comparison with per-layer height detection, manual field dropdowns, and full-layer or extent-limited processing.

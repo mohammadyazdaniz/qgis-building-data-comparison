@@ -4,6 +4,7 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.core import QgsProcessingProvider
 
 from .algorithms.multilayer_compare import MultiLayerBuildingComparisonAlgorithm
+from .algorithms.raster_compare import RasterHeightComparisonAlgorithm
 
 
 class BuildingComparisonProvider(QgsProcessingProvider):
@@ -22,3 +23,4 @@ class BuildingComparisonProvider(QgsProcessingProvider):
 
     def loadAlgorithms(self):
         self.addAlgorithm(MultiLayerBuildingComparisonAlgorithm())
+        self.addAlgorithm(RasterHeightComparisonAlgorithm())

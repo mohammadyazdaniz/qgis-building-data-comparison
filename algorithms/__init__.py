@@ -1,1 +1,1 @@
-"""Processing algorithms for the Building Data Comparison plugin."""
+"""Vector and raster comparison algorithms for the plugin."""

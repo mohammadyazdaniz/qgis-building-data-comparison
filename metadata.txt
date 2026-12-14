@@ -1,17 +1,17 @@
 [general]
 name=Building Data Comparison
 qgisMinimumVersion=3.28
-description=Compare building footprints and heights against a chosen reference, with per-layer height detection and extent filtering.
-version=0.5.0
+description=Compare building footprints and height rasters against chosen references, with extent filtering.
+version=0.6.0
 author=3DBAG GBA Comparison contributors
 email=
-about=Reference-based footprint comparison with per-layer height detection, manual field dropdowns, a QGIS summary table, and full-layer or extent-limited processing.
+about=Reference-based vector and raster building-height comparison with temporary result layers, summary tables, and extent filtering.
 category=Vector
 icon=icon.svg
 experimental=True
 deprecated=False
 tracker=https://github.com/mohammadyazdaniz/qgis-building-data-comparison/issues
 repository=https://github.com/mohammadyazdaniz/qgis-building-data-comparison
-tags=building,comparison,geo-processing
+tags=building,comparison,raster,height,geo-processing
 homepage=https://github.com/mohammadyazdaniz/qgis-building-data-comparison#readme
 license=MIT

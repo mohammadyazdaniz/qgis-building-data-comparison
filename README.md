@@ -1,8 +1,9 @@
 # Building Data Comparison QGIS plugin
 
-This Processing plugin compares two or more building polygon layers. It uses
-the repository's footprint-overlap and height analysis as a starting point,
-but runs inside QGIS and supports separate height fields for each layer.
+This Processing plugin includes reference-based comparison algorithms for
+building polygons and height rasters. The vector algorithm uses the
+repository's footprint-overlap analysis and supports separate height fields
+for each layer; the raster algorithm compares height values on a common grid.
 
 ## First algorithm
 
@@ -47,6 +48,29 @@ The matching is pairwise and one-to-one. It is a reusable first version for
 two or more datasets; it does not yet include the repository pipeline's more
 advanced split/merge grouping or density-stratified analysis.
 
+## Compare raster height layers
+
+Use **Processing Toolbox → Building Data Comparison → Compare raster height
+layers** for height rasters such as WSF3D and GBA.Height. Choose a reference
+raster; each other input raster is compared against it. The coarsest input
+pixel dimension, measured in the metric analysis CRS, sets the square output
+grid. Finer continuous height rasters are area-averaged onto this grid, and
+metrics use only cells where both rasters have valid data.
+
+For WSF3D (about 90 m) and GBA.Height (3 m), this means comparing at the WSF3D
+scale and averaging the valid GBA.Height pixels into each coarser cell. The
+algorithm reads scale, offset, and NoData values from raster metadata, so the
+WSF3D scale factor and GBA.Height no-building cells are handled when the source
+files declare them. Choose a local comparison extent before running to avoid
+processing a global raster's full coverage. If a raster has no scale metadata,
+its stored values are treated as metres.
+
+The outputs are a multiband difference raster (comparison minus reference,
+one band per comparison raster) and a non-spatial summary table with valid
+cell count, bias, MAE, RMSE, and R². Both default to temporary QGIS outputs;
+choose a file destination to keep them after the session. Height values must
+resolve to metres after applying the stored scale and offset.
+
 ## Limit processing to a smaller area
 
 Use **Limit processing area** to avoid reading every feature from very large
@@ -90,5 +114,5 @@ create a spatial index when exporting.
    layers** to choose the processing area, output CRS, and output paths, then
    run the algorithm.
 
-The plugin uses PyQGIS only; it does not install the repository's GeoPandas,
-Shapely, or NumPy requirements into QGIS.
+The plugin uses QGIS's bundled GDAL and NumPy for raster comparison; it does
+not install the repository's GeoPandas or Shapely requirements into QGIS.

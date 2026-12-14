@@ -20,6 +20,10 @@ from qgis.core import QgsProject, QgsVectorLayer, QgsWkbTypes
 from .algorithms.multilayer_compare import MultiLayerBuildingComparisonAlgorithm
 
 
+from .compat import enum_value
+
+QGSWKBTYPES_POLYGONGEOMETRY = enum_value(QgsWkbTypes, "GeometryType", "PolygonGeometry")
+
 class HeightFieldMappingDialog(QDialog):
     """Select a reference layer, comparison layers, and height fields."""
 
@@ -91,7 +95,7 @@ class HeightFieldMappingDialog(QDialog):
             if isinstance(layer, QgsVectorLayer)
             and layer.isValid()
             and QgsWkbTypes.geometryType(layer.wkbType())
-            == QgsWkbTypes.PolygonGeometry
+            == QGSWKBTYPES_POLYGONGEOMETRY
         ]
         self.table.setRowCount(len(project_layers))
 

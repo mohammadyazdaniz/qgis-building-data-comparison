@@ -31,6 +31,15 @@ from qgis.core import (
 )
 
 
+from ..compat import enum_value
+
+QGSPROCESSINGPARAMETERNUMBER_INTEGER = enum_value(QgsProcessingParameterNumber, "Type", "Integer")
+QGSUNITTYPES_DISTANCEMETERS = enum_value(QgsUnitTypes, "DistanceUnit", "DistanceMeters")
+QGSFEATURESINK_FASTINSERT = enum_value(QgsFeatureSink, "Flag", "FastInsert")
+QGSPROCESSING_TYPEVECTOR = enum_value(QgsProcessing, "SourceType", "TypeVector")
+QGSPROCESSING_TYPERASTER = enum_value(QgsProcessing, "SourceType", "TypeRaster")
+QGSWKBTYPES_NOGEOMETRY = enum_value(QgsWkbTypes, "Type", "NoGeometry")
+
 class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
     """Compare each height raster against one selected reference raster."""
 
@@ -86,7 +95,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
         rasters_parameter = QgsProcessingParameterMultipleLayers(
             self.RASTERS,
             self.tr("Input height rasters (select 2 or more)"),
-            layerType=QgsProcessing.TypeRaster,
+            layerType=QGSPROCESSING_TYPERASTER,
         )
         rasters_parameter.setMinimumNumberInputs(2)
         self.addParameter(rasters_parameter)
@@ -101,7 +110,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.BAND,
                 self.tr("Height band (used for every raster)"),
-                type=QgsProcessingParameterNumber.Integer,
+                type=QGSPROCESSINGPARAMETERNUMBER_INTEGER,
                 defaultValue=1,
                 minValue=1,
             )
@@ -129,7 +138,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterFeatureSink(
                 self.SUMMARY_TABLE,
                 self.tr("Raster comparison summary table"),
-                type=QgsProcessing.TypeVector,
+                type=QGSPROCESSING_TYPEVECTOR,
             )
         )
 
@@ -222,7 +231,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
         if (
             not analysis_crs.isValid()
             or analysis_crs.isGeographic()
-            or analysis_crs.mapUnits() != QgsUnitTypes.DistanceMeters
+            or analysis_crs.mapUnits() != QGSUNITTYPES_DISTANCEMETERS
         ):
             raise QgsProcessingException(
                 self.tr("Choose a projected analysis CRS whose map units are metres.")
@@ -293,7 +302,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
             self.SUMMARY_TABLE,
             context,
             summary_fields,
-            QgsWkbTypes.NoGeometry,
+            QGSWKBTYPES_NOGEOMETRY,
             QgsCoordinateReferenceSystem(),
         )
         if summary_sink is None:
@@ -562,7 +571,7 @@ class RasterHeightComparisonAlgorithm(QgsProcessingAlgorithm):
                 feature.setAttributes(
                     [summary_row[field.name()] for field in summary_fields]
                 )
-                if not summary_sink.addFeature(feature, QgsFeatureSink.FastInsert):
+                if not summary_sink.addFeature(feature, QGSFEATURESINK_FASTINSERT):
                     raise QgsProcessingException(
                         self.tr("Could not write a raster comparison summary row.")
                     )

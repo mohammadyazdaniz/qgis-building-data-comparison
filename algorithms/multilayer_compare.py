@@ -34,6 +34,19 @@ from qgis.core import (
 )
 
 
+from ..compat import enum_value
+
+QGSPROCESSINGPARAMETERDEFINITION_FLAGHIDDEN = enum_value(QgsProcessingParameterDefinition, "Flag", "FlagHidden")
+QGSPROCESSINGPARAMETERNUMBER_DOUBLE = enum_value(QgsProcessingParameterNumber, "Type", "Double")
+QGSPROCESSING_TYPEVECTORANYGEOMETRY = enum_value(QgsProcessing, "SourceType", "TypeVectorAnyGeometry")
+QGSPROCESSING_TYPEVECTORPOLYGON = enum_value(QgsProcessing, "SourceType", "TypeVectorPolygon")
+QGSWKBTYPES_POLYGONGEOMETRY = enum_value(QgsWkbTypes, "GeometryType", "PolygonGeometry")
+QGSUNITTYPES_DISTANCEMETERS = enum_value(QgsUnitTypes, "DistanceUnit", "DistanceMeters")
+QGSFEATURESINK_FASTINSERT = enum_value(QgsFeatureSink, "Flag", "FastInsert")
+QGSWKBTYPES_MULTIPOLYGON = enum_value(QgsWkbTypes, "Type", "MultiPolygon")
+QGSPROCESSING_TYPEVECTOR = enum_value(QgsProcessing, "SourceType", "TypeVector")
+QGSWKBTYPES_NOGEOMETRY = enum_value(QgsWkbTypes, "Type", "NoGeometry")
+
 class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
     """Match each comparison layer to a selected reference layer."""
 
@@ -91,7 +104,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         layers_parameter = QgsProcessingParameterMultipleLayers(
             self.LAYERS,
             self.tr("Input building polygon layers (select 2 or more)"),
-            layerType=QgsProcessing.TypeVectorPolygon,
+            layerType=QGSPROCESSING_TYPEVECTORPOLYGON,
         )
         layers_parameter.setMinimumNumberInputs(2)
         self.addParameter(layers_parameter)
@@ -99,7 +112,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterVectorLayer(
                 self.REFERENCE_LAYER,
                 self.tr("Reference / ground-truth polygon layer (optional)"),
-                types=[QgsProcessing.TypeVectorPolygon],
+                types=[QGSPROCESSING_TYPEVECTORPOLYGON],
                 optional=True,
             )
         )
@@ -126,7 +139,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterVectorLayer(
                 self.SELECTION_LAYER,
                 self.tr("Selection source layer (optional)"),
-                types=[QgsProcessing.TypeVectorAnyGeometry],
+                types=[QGSPROCESSING_TYPEVECTORANYGEOMETRY],
                 optional=True,
             )
         )
@@ -152,14 +165,14 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         )
         height_map_parameter.setFlags(
             height_map_parameter.flags()
-            | QgsProcessingParameterDefinition.FlagHidden
+            | QGSPROCESSINGPARAMETERDEFINITION_FLAGHIDDEN
         )
         self.addParameter(height_map_parameter)
         self.addParameter(
             QgsProcessingParameterNumber(
                 self.MIN_IOU,
                 self.tr("Minimum footprint intersection-over-union (IoU)"),
-                type=QgsProcessingParameterNumber.Double,
+                type=QGSPROCESSINGPARAMETERNUMBER_DOUBLE,
                 defaultValue=0.10,
                 minValue=0.0,
                 maxValue=1.0,
@@ -169,14 +182,14 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterFeatureSink(
                 self.OUTPUT,
                 self.tr("Matched and unmatched feature geometries"),
-                type=QgsProcessing.TypeVectorPolygon,
+                type=QGSPROCESSING_TYPEVECTORPOLYGON,
             )
         )
         self.addParameter(
             QgsProcessingParameterFeatureSink(
                 self.SUMMARY_TABLE,
                 self.tr("Pairwise summary table (temporary table added to QGIS)"),
-                type=QgsProcessing.TypeVector,
+                type=QGSPROCESSING_TYPEVECTOR,
             )
         )
         self.addParameter(
@@ -294,7 +307,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
     ):
         if not layer.isValid():
             raise QgsProcessingException(self.tr("An input layer is invalid."))
-        if QgsWkbTypes.geometryType(layer.wkbType()) != QgsWkbTypes.PolygonGeometry:
+        if QgsWkbTypes.geometryType(layer.wkbType()) != QGSWKBTYPES_POLYGONGEOMETRY:
             raise QgsProcessingException(
                 self.tr("Layer '{}' is not a polygon layer.").format(layer.name())
             )
@@ -348,7 +361,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             if geometry.isNull() or geometry.isEmpty():
                 invalid_count += 1
                 continue
-            if QgsWkbTypes.geometryType(geometry.wkbType()) != QgsWkbTypes.PolygonGeometry:
+            if QgsWkbTypes.geometryType(geometry.wkbType()) != QGSWKBTYPES_POLYGONGEOMETRY:
                 invalid_count += 1
                 continue
             try:
@@ -358,7 +371,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
                     self.tr("Could not transform features in layer '{}': {}")
                     .format(layer.name(), exc)
                 )
-            geometry = geometry.convertToType(QgsWkbTypes.PolygonGeometry, True)
+            geometry = geometry.convertToType(QGSWKBTYPES_POLYGONGEOMETRY, True)
             if geometry.isNull() or geometry.isEmpty():
                 invalid_count += 1
                 continue
@@ -506,13 +519,13 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
 
     @staticmethod
     def _add_output(sink, fields, geometry, values):
-        output_geometry = geometry.convertToType(QgsWkbTypes.PolygonGeometry, True)
+        output_geometry = geometry.convertToType(QGSWKBTYPES_POLYGONGEOMETRY, True)
         if output_geometry.isNull() or output_geometry.isEmpty():
             return
         feature = QgsFeature(fields)
         feature.setGeometry(output_geometry)
         feature.setAttributes(values)
-        sink.addFeature(feature, QgsFeatureSink.FastInsert)
+        sink.addFeature(feature, QGSFEATURESINK_FASTINSERT)
 
     def processAlgorithm(self, parameters, context, feedback):
         layers = self.parameterAsLayerList(parameters, self.LAYERS, context)
@@ -551,7 +564,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(
                 self.tr("Choose a valid projected analysis CRS in metres.")
             )
-        if analysis_crs.mapUnits() != QgsUnitTypes.DistanceMeters:
+        if analysis_crs.mapUnits() != QGSUNITTYPES_DISTANCEMETERS:
             raise QgsProcessingException(
                 self.tr("Choose a projected analysis CRS whose map units are metres.")
             )
@@ -675,7 +688,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             self.SUMMARY_TABLE,
             context,
             summary_table_fields,
-            QgsWkbTypes.NoGeometry,
+            QGSWKBTYPES_NOGEOMETRY,
             QgsCoordinateReferenceSystem(),
         )
         if summary_table_sink is None:
@@ -688,7 +701,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
             self.OUTPUT,
             context,
             output_fields,
-            QgsWkbTypes.MultiPolygon,
+            QGSWKBTYPES_MULTIPOLYGON,
             analysis_crs,
         )
         if sink is None:
@@ -853,7 +866,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
                 [summary_row[field.name()] for field in summary_table_fields]
             )
             if not summary_table_sink.addFeature(
-                summary_feature, QgsFeatureSink.FastInsert
+                summary_feature, QGSFEATURESINK_FASTINSERT
             ):
                 raise QgsProcessingException(
                     self.tr("Could not write a row to the pairwise summary table.")

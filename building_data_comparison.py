@@ -14,6 +14,10 @@ from .provider import BuildingComparisonProvider
 from .height_field_dialog import HeightFieldMappingDialog
 
 
+from .compat import enum_value
+
+QGIS_WARNING = enum_value(Qgis, "MessageLevel", "Warning")
+
 class BuildingDataComparisonPlugin:
     """Register the comparison algorithms in QGIS Processing Toolbox."""
 
@@ -108,7 +112,7 @@ class BuildingDataComparisonPlugin:
                             self.tr("Could not preselect layers using {}: {}")
                             .format(method_name, exc),
                             "Building Data Comparison",
-                            Qgis.Warning,
+                            QGIS_WARNING,
                         )
                         continue
                     if current_layer_ids == requested_layer_ids:
@@ -141,7 +145,7 @@ class BuildingDataComparisonPlugin:
                         self.tr("Could not reset the temporary map tool: {}")
                         .format(exc),
                         "Building Data Comparison",
-                        Qgis.Warning,
+                        QGIS_WARNING,
                     )
                 canvas.setMapTool(previous_map_tool)
             algorithm_dialog.results()
@@ -182,7 +186,7 @@ class BuildingDataComparisonPlugin:
                         self.tr("Could not reset the temporary map tool: {}")
                         .format(exc),
                         "Building Data Comparison",
-                        Qgis.Warning,
+                        QGIS_WARNING,
                     )
                 canvas.setMapTool(previous_map_tool)
             algorithm_dialog.results()

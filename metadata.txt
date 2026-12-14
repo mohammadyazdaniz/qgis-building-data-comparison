@@ -2,7 +2,7 @@
 name=Building Data Comparison
 qgisMinimumVersion=3.12
 description=Compare building footprints and height rasters against chosen references, with extent filtering.
-version=0.6.5
+version=0.6.6
 author=Mohammad Yazdani
 email=mohammadyazdani2001iz@gmail.com
 about=Compare building footprints and building-height rasters against a chosen reference.
@@ -22,6 +22,7 @@ tags=building,comparison,raster,height,geo-processing
 homepage=https://github.com/mohammadyazdaniz/qgis-building-data-comparison#readme
 license=MIT
 hasProcessingProvider=True
-changelog=0.6.5 - Log compatibility fallback errors instead of silently ignoring exceptions.
+changelog=0.6.6 - Resolve scoped enums with compatibility for older QGIS 3 bindings.
+    0.6.5 - Log compatibility fallback errors instead of silently ignoring exceptions.
     0.6.4 - Enable Processing provider initialization in qgis_process and credit the map sources in the usage guide.
     0.6.3 - Add a PNG listing icon, clarify dependencies, and add screenshots to the usage guide.

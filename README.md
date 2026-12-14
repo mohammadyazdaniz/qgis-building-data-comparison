@@ -52,6 +52,21 @@ The matching is pairwise and one-to-one. It is a reusable first version for
 two or more datasets; it does not yet include the repository pipeline's more
 advanced split/merge grouping or density-stratified analysis.
 
+## Example vector results
+
+The map view shows the comparison output layer and the available Processing
+algorithms. The attribute table shows the pairwise summary for a vector run.
+
+![QGIS map showing matched and unmatched building footprints and the Building Data Comparison algorithms in the Processing Toolbox](docs/images/vector-comparison-map.png)
+
+*Matched and unmatched footprints displayed on the map, with the comparison
+algorithms visible in the Processing Toolbox.*
+
+![QGIS pairwise summary table showing feature counts, IoU, area differences, and height metrics](docs/images/pairwise-summary-table.png)
+
+*The temporary summary table can be opened in QGIS and saved to a file if it
+needs to persist after the session.*
+
 ## Compare raster height layers
 
 Use **Processing Toolbox → Building Data Comparison → Compare raster height

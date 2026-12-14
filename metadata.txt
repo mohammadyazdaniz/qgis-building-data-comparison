@@ -22,4 +22,4 @@ tags=building,comparison,raster,height,geo-processing
 homepage=https://github.com/mohammadyazdaniz/qgis-building-data-comparison#readme
 license=MIT
 hasProcessingProvider=True
-changelog=0.6.3 - Add a PNG repository icon, clarify Processing and raster dependencies, and prepare the package metadata for QGIS publishing.
+changelog=0.6.3 - Add a PNG listing icon, clarify dependencies, and add screenshots to the usage guide.

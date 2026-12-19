@@ -44,7 +44,10 @@ field. The drop-down includes all layer fields, so users can select text fields
 whose values contain numbers too.
 
 The Processing Toolbox algorithm also auto-detects height fields per layer.
-Its ID field defaults to `id`; leave that field blank to use QGIS feature IDs.
+By default, the vector comparison uses each layer's `id` field if present and
+its QGIS feature IDs otherwise. Leave **Feature ID field** blank to use QGIS
+feature IDs for every layer, or enter a custom field shared by all inputs.
+These IDs label the output features. Footprint overlap determines the matches.
 Inputs are reprojected to a projected CRS in metres, with EPSG:28992 as the
 default. Building footprint geometries remain whole in the GIS output.
 

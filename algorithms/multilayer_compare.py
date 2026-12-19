@@ -153,7 +153,7 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         self.addParameter(
             QgsProcessingParameterString(
                 self.ID_FIELD,
-                self.tr("Feature ID field (blank uses QGIS feature IDs)"),
+                self.tr("Feature ID field (default: id if present; blank: QGIS feature IDs)"),
                 defaultValue="id",
                 optional=True,
             )
@@ -319,7 +319,12 @@ class MultiLayerBuildingComparisonAlgorithm(QgsProcessingAlgorithm):
         fields = layer.fields()
         id_index = fields.indexFromName(id_field) if id_field else -1
         height_index = fields.indexFromName(height_field) if height_field else -1
-        if id_field and id_index < 0:
+        if id_field == "id" and id_index < 0:
+            feedback.pushInfo(
+                self.tr("Layer '{}' has no 'id' field. Using QGIS feature IDs for this layer.")
+                .format(layer.name())
+            )
+        elif id_field and id_index < 0:
             raise QgsProcessingException(
                 self.tr("Layer '{}' has no '{}' ID field.").format(layer.name(), id_field)
             )

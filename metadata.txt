@@ -3,7 +3,7 @@ name=Building Data Comparison
 qgisMinimumVersion=3.12
 qgisMaximumVersion=4.99
 description=Compare building footprints and height rasters against chosen references, with extent filtering.
-version=0.7.0
+version=0.7.1
 author=Mohammad Yazdani
 email=mohammadyazdani2001iz@gmail.com
 about=Compare building footprints and building-height rasters against a chosen reference.
@@ -23,7 +23,8 @@ tags=building,comparison,raster,height,geo-processing
 homepage=https://github.com/mohammadyazdaniz/qgis-building-data-comparison#readme
 license=MIT
 hasProcessingProvider=True
-changelog=0.7.0 - Add QGIS 4 compatibility while retaining QGIS 3 support.
+changelog=0.7.1 - Fix opening vector comparison from the plugin menu in QGIS 4.
+    0.7.0 - Add QGIS 4 compatibility while retaining QGIS 3 support.
     0.6.9 - Mark the QGIS 3 release as stable.
     0.6.8 - Use QGIS feature IDs when a polygon layer lacks the default id field.
     0.6.7 - Improve Qt6 scoped enum compatibility while retaining older QGIS 3 support.

@@ -56,6 +56,79 @@ class BuildingDataComparisonPlugin:
     def tr(self, text):
         return QCoreApplication.translate("BuildingDataComparisonPlugin", text)
 
+    @staticmethod
+    def _preselect_layers(algorithm_dialog, requested_layers):
+        """Check or restore the layer selection across QGIS Processing APIs."""
+        main_widget = algorithm_dialog.mainWidget()
+        wrapper_lookup = getattr(main_widget, "wrapper", None)
+        if callable(wrapper_lookup):
+            layers_wrapper = wrapper_lookup("LAYERS")
+        else:
+            layers_wrapper = getattr(main_widget, "wrappers", {}).get("LAYERS")
+        if layers_wrapper is None:
+            return False
+
+        def selection_matches():
+            current = layers_wrapper.parameterValue() or []
+            if len(current) != len(requested_layers):
+                return False
+            for value, layer in zip(current, requested_layers):
+                if isinstance(value, str):
+                    if value not in (layer.id(), layer.source()):
+                        return False
+                elif (
+                    not callable(getattr(value, "id", None))
+                    or value.id() != layer.id()
+                ):
+                    return False
+            return True
+
+        if selection_matches():
+            return True
+
+        set_parameter = getattr(layers_wrapper, "setParameterValue", None)
+        context_getter = getattr(main_widget, "processingContext", None)
+        if not callable(context_getter):
+            context_getter = getattr(algorithm_dialog, "processingContext", None)
+        if callable(set_parameter) and callable(context_getter):
+            try:
+                set_parameter(requested_layers, context_getter())
+                if selection_matches():
+                    return True
+            except Exception as exc:
+                QgsMessageLog.logMessage(
+                    "Could not preselect Processing layers: {}".format(exc),
+                    "Building Data Comparison",
+                    QGIS_WARNING,
+                )
+
+        layers_widget = getattr(layers_wrapper, "widget", None)
+        if callable(layers_widget):
+            layers_widget = layers_widget()
+        if layers_widget is not None:
+            for method_name in (
+                "setSelectedItems",
+                "setSelectedLayers",
+                "setLayers",
+                "setValue",
+            ):
+                setter = getattr(layers_widget, method_name, None)
+                if not callable(setter):
+                    continue
+                try:
+                    setter(requested_layers)
+                    if selection_matches():
+                        return True
+                except Exception as exc:
+                    QgsMessageLog.logMessage(
+                        "Could not preselect layers using {}: {}".format(
+                            method_name, exc
+                        ),
+                        "Building Data Comparison",
+                        QGIS_WARNING,
+                    )
+        return False
+
     def _open_comparison(self):
         dialog = HeightFieldMappingDialog(self.iface, self.iface.mainWindow())
         execute_dialog = getattr(dialog, "exec", None)
@@ -80,45 +153,9 @@ class BuildingDataComparisonPlugin:
             if algorithm_dialog is None:
                 raise RuntimeError(self.tr("The comparison algorithm is unavailable."))
 
-            # QGIS's Processing multi-layer widget does not preselect values
-            # passed to createAlgorithmDialog(). Set the selected project
-            # layers directly so the per-layer height mapping stays aligned.
-            layers_wrapper = algorithm_dialog.mainWidget().wrappers.get("LAYERS")
-            layers_widget = getattr(layers_wrapper, "widget", None)
-            layers_preselected = False
-            requested_layers = dialog.parameters["LAYERS"]
-            requested_layer_ids = [layer.id() for layer in requested_layers]
-            if layers_widget is not None:
-                for method_name in (
-                    "setSelectedItems",
-                    "setSelectedLayers",
-                    "setLayers",
-                    "setValue",
-                ):
-                    setter = getattr(layers_widget, method_name, None)
-                    if setter is None:
-                        continue
-                    try:
-                        setter(requested_layers)
-                        current_value = layers_wrapper.parameterValue()
-                        current_layer_ids = [
-                            value.id()
-                            if callable(getattr(value, "id", None))
-                            else str(value)
-                            for value in (current_value or [])
-                        ]
-                    except Exception as exc:
-                        QgsMessageLog.logMessage(
-                            self.tr("Could not preselect layers using {}: {}")
-                            .format(method_name, exc),
-                            "Building Data Comparison",
-                            QGIS_WARNING,
-                        )
-                        continue
-                    if current_layer_ids == requested_layer_ids:
-                        layers_preselected = True
-                        break
-
+            layers_preselected = self._preselect_layers(
+                algorithm_dialog, dialog.parameters["LAYERS"]
+            )
             if not layers_preselected:
                 QMessageBox.information(
                     self.iface.mainWindow(),

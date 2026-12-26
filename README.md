@@ -1,6 +1,6 @@
 # Building Data Comparison QGIS plugin
 
-Requires QGIS 3.12 or newer, with the built-in Processing plugin enabled. The
+Requires QGIS 3.12 through QGIS 4.x, with the built-in Processing plugin enabled. The
 raster algorithm uses GDAL and NumPy bundled with QGIS; no extra Python
 packages are required.
 

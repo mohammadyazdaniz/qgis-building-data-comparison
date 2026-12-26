@@ -1,13 +1,18 @@
 # Building Data Comparison QGIS plugin
 
-Requires QGIS 3.12 through QGIS 4.x, with the built-in Processing plugin enabled. The
-raster algorithm uses GDAL and NumPy bundled with QGIS; no extra Python
-packages are required.
+Requires QGIS 3.12 or later (QGIS 3 or 4), with the built-in Processing plugin
+enabled. The raster algorithm uses GDAL and NumPy bundled with QGIS; no extra
+Python packages are required. The vector dialog and layer selection in version
+0.7.1 were checked in QGIS 3.44.7 and QGIS 4.4.0.
 
 This Processing plugin includes reference-based comparison algorithms for
 building polygons and height rasters. The vector algorithm uses the
 repository's footprint-overlap analysis and supports separate height fields
 for each layer; the raster algorithm compares height values on a common grid.
+
+Version 0.7.1 fixes an error in QGIS 4 when **Continue to analysis** opened
+the vector Processing dialog. Update from 0.7.0 if you see
+`'builtin_function_or_method' object has no attribute 'get'`.
 
 ## First algorithm
 
@@ -134,18 +139,23 @@ create a spatial index when exporting.
 
 ## Install in QGIS
 
-1. Install through **Plugins → Manage and Install Plugins** after the plugin is
-   published. For a local checkout, copy the plugin files into a folder named
+1. In QGIS 3 or 4, open **Plugins → Manage and Install Plugins**. Install or
+   update **Building Data Comparison** from the plugin repository when version
+   0.7.1 is available. To install the release ZIP manually, open **Install from
+   ZIP**, choose `building_data_comparison_0.7.1.zip`, and click **Install
+   Plugin**. This also updates an existing 0.7.0 installation. For a local
+   checkout, copy the plugin files into a folder named
    `building_data_comparison` under your QGIS profile's `python/plugins`
-   directory, or install a release ZIP with **Install from ZIP**.
-2. Restart QGIS if needed and enable **Building Data Comparison** under
-   **Plugins → Manage and Install Plugins → Installed**.
+   directory.
+2. Restart QGIS if needed. Under **Plugins → Manage and Install Plugins →
+   Installed**, confirm that Building Data Comparison is enabled and shows
+   version 0.7.1.
 3. Open **Plugins → Building Data Comparison → Compare building layers** to
    choose a reference layer, select comparison layers, and review each layer's
-   detected height field. Continue to
-   **Processing Toolbox → Building Data Comparison → Compare multiple building
-   layers** to choose the processing area, output CRS, and output paths, then
-   run the algorithm.
+   detected height field. **Continue to analysis** opens the Processing dialog,
+   where you choose the processing area, output CRS, and output paths before
+   running the algorithm. You can also open either algorithm directly from
+   **Processing Toolbox → Building Data Comparison**.
 
 The plugin uses QGIS's bundled GDAL and NumPy for raster comparison; it does
 not install the repository's GeoPandas or Shapely requirements into QGIS.
